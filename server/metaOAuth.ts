@@ -5,6 +5,7 @@ import { isAdminViTriPosition } from '../src/utils/crmNavAccess.js';
 import { MetaError } from './metaClient.js';
 import { readMetaQcSession, requireMetaQcAdminSession } from './metaQcHandler.js';
 import { readLocalMetaConnection, sealLocalMetaConnection } from './metaLocalConnection.js';
+import { metaTokenEncryptionKey, MetaTokenManagerError } from './metaTokenManager.js';
 
 type Env = Record<string, string | undefined>;
 const STATE_COOKIE = 'meta_oauth_state';
@@ -39,8 +40,7 @@ function oauthConfig(env: Env) {
   const version = env.META_API_VERSION?.trim() || 'v26.0';
   if (!appId || !appSecret) throw new MetaError(503, 'meta_oauth_not_configured', 'Cần cấu hình META_APP_ID và META_APP_SECRET.');
   if (!/^v\d+\.\d+$/.test(version)) throw new MetaError(503, 'invalid_meta_config', 'META_API_VERSION không hợp lệ.');
-  const encryptionKey = env.META_TOKEN_ENCRYPTION_KEY?.trim() || '';
-  if (!/^[a-f\d]{64}$/i.test(encryptionKey)) throw new MetaError(503, 'meta_oauth_not_configured', 'Cần cấu hình META_TOKEN_ENCRYPTION_KEY gồm 64 ký tự hex.');
+  const encryptionKey = metaTokenEncryptionKey(env);
   const stateSecret = env.META_SYNC_SECRET?.trim() || '';
   if (stateSecret.length < 32) throw new MetaError(503, 'meta_oauth_not_configured', 'META_SYNC_SECRET phải có ít nhất 32 ký tự.');
   return { appId, appSecret, redirectUri, version, encryptionKey, stateSecret };
@@ -304,8 +304,8 @@ export function createMetaOAuthHandler(env: Env) {
       throw new MetaError(400, 'invalid_action', 'Yêu cầu Meta OAuth không hợp lệ.');
       */
     } catch (error) {
-      const status = error instanceof MetaError ? error.status : 502;
-      const message = error instanceof MetaError ? error.message : 'Không hoàn tất được kết nối Facebook. Kiểm tra cấu hình app và Supabase.';
+      const status = error instanceof MetaError ? error.status : error instanceof MetaTokenManagerError ? error.statusCode : 502;
+      const message = error instanceof MetaError || error instanceof MetaTokenManagerError ? error.message : 'Không hoàn tất được kết nối Facebook. Kiểm tra cấu hình app và Supabase.';
       const currentUrl = new URL(req.url || '/', 'http://localhost');
       if (currentUrl.searchParams.get('action') === 'callback') {
         res.statusCode = 302;

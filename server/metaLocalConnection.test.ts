@@ -4,10 +4,27 @@ import { sealLocalMetaConnection, readLocalMetaConnection } from './metaLocalCon
 import { createMetaOAuthHandler } from './metaOAuth.js';
 import { createMetaAdAccountsHandler } from './metaAdAccounts.js';
 import { signMetaQcSession } from './metaQcHandler.js';
+import { metaTokenEncryptionKey } from './metaTokenManager.js';
 
 const env = { META_APP_ID: '123', META_APP_SECRET: 'secret', META_TOKEN_ENCRYPTION_KEY: 'ab'.repeat(32),
   META_SYNC_SECRET: 'local-test-session-secret-more-than-32-characters',
   VITE_SUPABASE_URL: 'https://example.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'service-key' };
+
+test('HKDF fallback works without a separate encryption variable and binds ciphertext to the app and secret', () => {
+  const derivedEnv = { ...env, META_TOKEN_ENCRYPTION_KEY: '' };
+  const key = metaTokenEncryptionKey(derivedEnv);
+  assert.match(key, /^[a-f0-9]{64}$/);
+  assert.equal(key, metaTokenEncryptionKey(derivedEnv));
+  assert.equal(metaTokenEncryptionKey(env), env.META_TOKEN_ENCRYPTION_KEY);
+  assert.notEqual(key, metaTokenEncryptionKey({ ...derivedEnv, META_APP_ID: '456' }));
+  assert.notEqual(key, metaTokenEncryptionKey({ ...derivedEnv, META_APP_SECRET: 'rotated-secret' }));
+  const capsule = sealLocalMetaConnection({ token: 'private-token', appId: '123', userId: '42', name: 'User', expiresAt: Date.now() + 3600000 }, derivedEnv);
+  const req = { headers: { 'x-meta-connection': capsule } } as any;
+  assert.equal(readLocalMetaConnection(req, derivedEnv)?.token, 'private-token');
+  assert.throws(() => readLocalMetaConnection(req, { ...derivedEnv, META_APP_SECRET: 'rotated-secret' }));
+  assert.throws(() => metaTokenEncryptionKey({ ...derivedEnv, META_APP_SECRET: '' }), { errorCode: 'meta_token_encryption_not_configured' });
+  assert.throws(() => metaTokenEncryptionKey({ ...derivedEnv, META_TOKEN_ENCRYPTION_KEY: 'invalid' }));
+});
 
 test('local connection is encrypted, rejects tampering, expiry, and a different Meta app', () => {
   const capsule = sealLocalMetaConnection({ token: 'private-facebook-token', userId: '42', name: 'User',
@@ -65,5 +82,12 @@ test('SDK connects and discovers businesses without reading or writing Meta data
     assert.equal(result.payload.storage, 'local');
     assert.equal(result.payload.businesses[0].id, '100');
     assert.equal(result.payload.accounts[0].account_id, '200');
+    const derivedEnv = { ...env, META_TOKEN_ENCRYPTION_KEY: '' };
+    const derivedLogin = await call(createMetaOAuthHandler(derivedEnv), '/api/meta-oauth?action=connect', 'POST', { accessToken: 'sdk-token' });
+    assert.equal(derivedLogin.status, 200);
+    const derivedCapsule = derivedLogin.payload.connection.capsule;
+    const derivedResult = await call(createMetaAdAccountsHandler(derivedEnv), '/api/meta-ad-accounts', 'POST', { businessIds: ['100'] }, derivedCapsule);
+    assert.equal(derivedResult.status, 200);
+    assert.equal(derivedResult.payload.accounts[0].account_id, '200');
   } finally { globalThis.fetch = originalFetch; }
 });
