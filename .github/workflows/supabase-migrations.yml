@@ -19,7 +19,10 @@ concurrency:
 
 jobs:
   migrate:
-    if: github.ref == 'refs/heads/main'
+    # Meta currently uses browser localStorage; SQL files are retained for future DB persistence.
+    # Enable automatic production migrations explicitly via this repository variable.
+    # Manual workflow_dispatch still runs credential checks and migrations when requested.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.SUPABASE_MIGRATIONS_ENABLED == 'true')
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
