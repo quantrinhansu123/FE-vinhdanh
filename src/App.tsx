@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { supabase } from './api/supabase';
+import { loginMetaQc } from './api/metaQc';
 import { fetchAllRows } from './api/fetchAllRows';
 import {
   defaultUpcareMktDateRange,
@@ -220,6 +221,13 @@ function AppRoutes() {
       vi_tri: user.vi_tri?.trim() ? user.vi_tri.trim() : null,
       ma_ns: user.ma_ns?.trim() ? user.ma_ns.trim() : null,
     };
+    if (crmNavTierFromUser(nextUser) === 'admin') {
+      try {
+        await loginMetaQc(normalizedEmail, password);
+      } catch {
+        // Keep the normal CRM login usable if the optional server-side Meta session is unavailable.
+      }
+    }
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser));
     setAuthUser(nextUser);
     navigate('/', { replace: true });

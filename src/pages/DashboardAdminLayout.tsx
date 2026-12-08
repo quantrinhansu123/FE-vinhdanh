@@ -13,6 +13,7 @@ import { AlertsView } from './dashboard/admin/AlertsView';
 import { ProjectsView } from './dashboard/admin/ProjectsView';
 import { ProjectQcExcelView } from './dashboard/admin/ProjectQcExcelView';
 import { MetaAdsView } from './dashboard/admin/MetaAdsView';
+import { MetaAdAccountsView } from './dashboard/admin/MetaAdAccountsView';
 import { TeamsView } from './dashboard/admin/TeamsView';
 import { StaffView } from './dashboard/admin/StaffView';
 import { AdAccountsView } from './dashboard/admin/AdAccountsView';
@@ -62,6 +63,7 @@ const STITCH_DATA_VIEWS: ReadonlySet<ViewId> = new Set([
   'projects',
   'project-qc-excel',
   'meta-ads',
+  'meta-accounts',
   'teams',
   'reports-raw',
   'staff',
@@ -175,6 +177,7 @@ export const DashboardAdminLayout: React.FC<DashboardAdminLayoutProps> = ({
       case 'projects': return <ProjectsView />;
       case 'project-qc-excel': return <ProjectQcExcelView />;
       case 'meta-ads': return <MetaAdsView />;
+      case 'meta-accounts': return <MetaAdAccountsView />;
       case 'reports-raw': return <ReportsRawView />;
       case 'teams': return <TeamsView />;
       case 'staff':

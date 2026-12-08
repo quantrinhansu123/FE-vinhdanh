@@ -9,6 +9,7 @@ const ADMIN_VIEWS = new Set<ViewId>([
   'projects',
   'project-qc-excel',
   'meta-ads',
+  'meta-accounts',
   'teams',
   'staff',
   'ad-accounts',

@@ -3,6 +3,8 @@
     "api/meta-ads.ts": { "maxDuration": 60 },
     "api/meta-qc.ts": { "maxDuration": 60 },
     "api/meta-project-qc.ts": { "maxDuration": 60 },
+    "api/meta-ad-accounts.ts": { "maxDuration": 60 },
+    "api/meta-oauth.ts": { "maxDuration": 30 },
     "api/meta-campaign-import.ts": { "maxDuration": 30 },
     "api/cron-marketing-sync.ts": { "maxDuration": 60 }
   },

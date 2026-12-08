@@ -8,6 +8,8 @@ import { createMetaHandler } from './server/metaHandler';
 import { createMetaQcHandler } from './server/metaQcHandler';
 import { createImageLinkHandler } from './server/imageLinkHandler';
 import { createMetaProjectQcHandler } from './server/metaProjectQcHandler';
+import { createMetaAdAccountsHandler } from './server/metaAdAccounts';
+import { createMetaOAuthHandler } from './server/metaOAuth';
 import { createMarketingDetailReportCronHandler } from './server/marketingDetailReportCron';
 
 function createLocalMetaApi(env: Record<string, string>) {
@@ -36,6 +38,34 @@ function createLocalMetaProjectQcApi(env: Record<string, string>) {
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url || '/', 'http://localhost');
         if (url.pathname !== '/api/meta-project-qc') return next();
+        return void handler(req, res);
+      });
+    },
+  };
+}
+
+function createLocalMetaAdAccountsApi(env: Record<string, string>) {
+  const handler = createMetaAdAccountsHandler({ ...env, ...process.env });
+  return {
+    name: 'meta-ad-accounts-local-api',
+    configureServer(server: import('vite').ViteDevServer) {
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url || '/', 'http://localhost');
+        if (url.pathname !== '/api/meta-ad-accounts') return next();
+        return void handler(req, res);
+      });
+    },
+  };
+}
+
+function createLocalMetaOAuthApi(env: Record<string, string>) {
+  const handler = createMetaOAuthHandler({ ...env, ...process.env });
+  return {
+    name: 'meta-oauth-local-api',
+    configureServer(server: import('vite').ViteDevServer) {
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url || '/', 'http://localhost');
+        if (url.pathname !== '/api/meta-oauth') return next();
         return void handler(req, res);
       });
     },
@@ -101,7 +131,7 @@ function createLocalUpcareProxy(env: Record<string, string>) {
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
-    plugins: [react(), tailwindcss(), createLocalUpcareProxy(env), createLocalMetaApi(env), createLocalMetaProjectQcApi(env), createLocalMarketingSyncApi(env)],
+    plugins: [react(), tailwindcss(), createLocalUpcareProxy(env), createLocalMetaApi(env), createLocalMetaProjectQcApi(env), createLocalMetaAdAccountsApi(env), createLocalMetaOAuthApi(env), createLocalMarketingSyncApi(env)],
     cacheDir: path.resolve(__dirname, 'node_modules/.vite-3001'),
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
